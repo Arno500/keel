@@ -129,6 +129,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve lowercase image name
+        id: image
+        shell: bash
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
       - name: Build and push
         id: build
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
@@ -139,7 +144,7 @@ jobs:
             VERSION=${{ needs.check.outputs.app_version }}
             REVISION=${{ needs.check.outputs.head_sha }}
             BUILD_DATE=${{ needs.check.outputs.build_date }}
-          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           cache-from: |
             type=gha,scope=keel-nightly-${{ matrix.arch }}
             type=gha,scope=keel-${{ matrix.arch }}
@@ -183,6 +188,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve lowercase image name
+        id: image
+        shell: bash
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
       - name: Download image digests
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -191,7 +201,7 @@ jobs:
 
       - name: Create multi-architecture manifest
         env:
-          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          IMAGE_NAME: ${{ steps.image.outputs.name }}
           DATED_TAG: ${{ needs.check.outputs.dated_tag }}
         run: |
           mapfile -t digest_files < <(find /tmp/digests -mindepth 2 -maxdepth 2 -type f | sort)
@@ -220,7 +230,7 @@ jobs:
 
       - name: Verify published manifest
         env:
-          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          IMAGE_NAME: ${{ steps.image.outputs.name }}
           DATED_TAG: ${{ needs.check.outputs.dated_tag }}
         run: |
           expected_hash=""
@@ -267,7 +277,7 @@ jobs:
 
       - name: Summarise published nightly
         env:
-          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          IMAGE_NAME: ${{ steps.image.outputs.name }}
           DATED_TAG: ${{ needs.check.outputs.dated_tag }}
           HEAD_SHA: ${{ needs.check.outputs.head_sha }}
         run: |
