@@ -12,8 +12,9 @@ if grep -Eq 'DOCKERHUB_|hub\.docker\.com|keelhq/keel' "${workflow}"; then
   exit 1
 fi
 
-grep -Fq 'outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true' "${workflow}"
-grep -Fq 'IMAGE_NAME: ghcr.io/${{ github.repository }}' "${workflow}"
+grep -Fq 'outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true' "${workflow}"
+grep -Fq 'IMAGE_NAME: ${{ steps.image.outputs.name }}' "${workflow}"
+grep -Fq 'run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"' "${workflow}"
 grep -Fq 'run: ./scripts/check-chart-version-bump.sh' "${workflow}"
 grep -Fq 'KEEL_ENFORCE_UNPUBLISHED: ${{ startsWith(github.ref,' "${workflow}"
 grep -Fq 'needs: github-release' "${workflow}"
