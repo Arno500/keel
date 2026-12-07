@@ -269,7 +269,9 @@ build_keel_image() {
   docker save --output "${image_archive}" "${local_image}"
   ctr images import "${image_archive}"
   ctr images tag "docker.io/library/${local_image}" "${registry_image}"
-  ctr images push --plain-http "${registry_image}"
+  # Docker's containerd image store saves an OCI index with a provenance
+  # attestation. Push only the runnable manifest, so the tag resolves to it.
+  ctr images push --local --plain-http --platform linux/amd64 "${registry_image}"
 
   digest="$(curl --fail --show-error --silent --head \
     --header 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
